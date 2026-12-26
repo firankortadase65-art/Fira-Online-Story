@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fira Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#f4f6f8;color:#1f2937;padding:14px;max-width:700px;margin:auto}
+h1,h2{margin:10px 0}
+input{width:100%;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-size:15px}
+.box{background:#fff;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0002}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;gap:8px;font-size:14px}
+.del{background:#dc2626;padding:6px 10px}
+.order{border-bottom:1px solid #eee;padding:8px 0;font-size:14px}
+a{color:#0f766e}
+#app{display:none}
+</style>
+</head>
+<body>
+<div id="login" class="box">
+<h2>የባለቤት መግቢያ</h2>
+<input id="pw" type="password" placeholder="የይለፍ ቃል">
+<button onclick="login()">ግባ</button>
+</div>
+
+<div id="app">
+<a href="index.html">← ወደ ሱቁ ተመለስ</a>
+<h1>Fira አስተዳደር</h1>
+
+<div class="box">
+<h2>አዲስ እቃ አስገባ</h2>
+<input id="pname" placeholder="የእቃው ስም">
+<input id="pprice" type="number" placeholder="ዋጋ በብር">
+<input id="pimg" type="file" accept="image/*">
+<button onclick="addProduct()">እቃውን ጨምር</button>
+</div>
+
+<div class="box">
+<h2>ያሉ እቃዎች</h2>
+<div id="plist"></div>
+</div>
+
+<div class="box">
+<h2>የመጡ ትዕዛዞች</h2>
+<div id="olist"></div>
+</div>
+</div>
+
+<script>
+const PASSWORD='fira1234';
+const LS=k=>JSON.parse(localStorage.getItem(k)||'null');
+function login(){
+ if(pw.value===PASSWORD){login_.style.display='none';app.style.display='block';draw()}
+ else alert('የይለፍ ቃሉ ትክክል አይደለም');
+}
+const login_=document.getElementById('login');
+const app=document.getElementById('app');
+function getProducts(){
+ return LS('fira_products')||[
+  {id:1,name:'HainoTeko GT5 Pro ስማርት ሰዓት',price:3500,img:''},
+  {id:2,name:'የስልክ ማስከበሪያ',price:350,img:''},
+  {id:3,name:'የጥቅም አየን ዋልያ',price:800,img:''}
+ ];
+}
+function setProducts(p){localStorage.setItem('fira_products',JSON.stringify(p))}
+function addProduct(){
+ const name=pname.value.trim(),price=Number(pprice.value);
+ if(!name||!price)return alert('ስም እና ዋጋ ያስገቡ');
+ const file=pimg.files[0];
+ const finish=img=>{
+  const p=getProducts();
+  p.push({id:Date.now(),name,price,img});
+  setProducts(p);
+  pname.value='';pprice.value='';pimg.value='';
+  draw();
+ };
+ if(file){
+  const r=new FileReader();
+  r.onload=()=>{
+   const im=new Image();
+   im.onload=()=>{
+    const c=document.createElement('canvas');
+    const s=Math.min(1,500/im.width);
+    c.width=im.width*s;c.height=im.height*s;
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    finish(c.toDataURL('image/jpeg',0.7));
+   };
+   im.src=r.result;
+  };
+  r.readAsDataURL(file);
+ }else finish('');
+}
+function delProduct(id){
+ if(!confirm('እቃውን ይሰረዝ?'))return;
+ setProducts(getProducts().filter(p=>p.id!==id));
+ draw();
+}
+function draw(){
+ document.getElementById('plist').innerHTML=getProducts().map(p=>
+  `<div class="row"><span>${p.name} — ${p.price} ብር</span><button class="del" onclick="delProduct(${p.id})">ሰርዝ</button></div>`
+ ).join('')||'<p>እቃ የለም።</p>';
+ const o=LS('fira_orders')||[];
+ document.getElementById('olist').innerHTML=o.map(x=>
+  `<div class="order"><b>${x.name}</b> · ${x.phone}<br>${x.addr}<br>${x.items.map(i=>i.name+' ×'+i.qty).join(', ')}<br>ጠቅላላ፡ ${x.total} ብር · ${x.method}<br><small>${x.date}</small></div>`
+ ).join('')||'<p>ትዕዛዝ የለም።</p>';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<title>Fira Online Store</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#f4f6f8;color:#1f2937}
+header{background:#0f766e;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:20px}
+header a{color:#fff;text-decoration:none;font-size:14px;margin-left:12px}
+#cartBtn{background:#fff;color:#0f766e;border:0;border-radius:20px;padding:6px 14px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:14px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0002;display:flex;flex-direction:column}
+.card img{width:100%;height:140px;object-fit:cover;background:#e5e7eb}
+.card .b{padding:10px;flex:1;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:15px}
+.price{color:#0f766e;font-weight:700}
+.card button{margin-top:auto;background:#0f766e;color:#fff;border:0;border-radius:8px;padding:8px;cursor:pointer}
+#panel{position:fixed;inset:0;background:#0008;display:none;justify-content:flex-end;z-index:10}
+#panel.open{display:flex}
+#box{background:#fff;width:min(420px,100%);height:100%;overflow:auto;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+.row button{border:0;background:#e5e7eb;border-radius:6px;width:26px;height:26px;cursor:pointer}
+input,select{width:100%;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.pay{background:#ecfdf5;border-radius:8px;padding:10px;font-size:14px;margin:6px 0}
+.main{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:12px;width:100%;font-size:16px;margin-top:8px;cursor:pointer}
+.close{float:right;background:none;border:0;font-size:22px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<h1>Fira Online Store</h1>
+<div><a href="admin.html">ባለቤት</a><button id="cartBtn" onclick="openCart()">ጋሪ (<span id="cnt">0</span>)</button></div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div id="panel">
+<div id="box">
+<button class="close" onclick="closeCart()">×</button>
+<h2>የእርስዎ ጋሪ</h2>
+<div id="items"></div>
+<h3 style="margin-top:10px">ጠቅላላ፡ <span id="total">0</span> ብር</h3>
+<h3 style="margin-top:14px">የደንበኛ መረጃ</h3>
+<input id="cname" placeholder="ሙሉ ስም">
+<input id="cphone" placeholder="ስልክ ቁጥር" inputmode="tel">
+<input id="caddr" placeholder="የመላኪያ አድራሻ">
+<select id="method" onchange="showPay()">
+<option value="telebirr">ቴሌብር</option>
+<option value="cbe">ንግድ ባንክ (CBE)</option>
+<option value="cod">ሲደርስ መክፈል</option>
+</select>
+<div class="pay" id="payInfo"></div>
+<button class="main" onclick="placeOrder()">ትዕዛዝ አስገባ</button>
+</div>
+</div>
+<script>
+const PAY={
+ telebirr:'ቴሌብር፡ 0900000000 (Fira Online Store) ክፍያውን ከገባ በኛላ የግብይት መለያ ቁጥርዎን ያስገቡ።',
+ cbe:'CBE፡ 1000000000000 (Fira Online Store) ክፍያውን ከገባ በኛላ የግብይት መለያ ቁጥርዎን ያስገቡ።',
+ cod:'እቃውን ሲቀበሉ ያይክፍላሉ።'
+};
+const LS=k=>JSON.parse(localStorage.getItem(k)||'null');
+let products=LS('fira_products')||[
+ {id:1,name:'HainoTeko GT5 Pro ስማርት ሳዓት',price:3500,img:''},
+ {id:2,name:'የስልክ ማስከበሪያ',price:350,img:''},
+ {id:3,name:'የጥቅም አያይን ዋልያ',price:800,img:''}
+];
+let cart=LS('fira_cart')||{};
+function save(){localStorage.setItem('fira_cart',JSON.stringify(cart))}
+function render(){
+ document.getElementById('grid').innerHTML=products.map(p=>`
+ <div class="card"><img src="${p.img||''}" alt=""><div class="b"><h3>${p.name}</h3>
+ <div class="price">${p.price} ብር</div>
+ <button onclick="add(${p.id})">ወደ ጋሪ ጠቅል</button></div></div>`).join('');
+ document.getElementById('cnt').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+}
+function add(id){cart[id]=(cart[id]||0)+1;save();render()}
+function chg(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();render();drawCart()}
+function drawCart(){
+ let t=0;
+ document.getElementById('items').innerHTML=Object.keys(cart).map(id=>{
+  const p=products.find(x=>x.id==id);if(!p)return'';
+  t+=p.price*cart[id];
+  return `<div class="row"><span>${p.name}</span><span><button onclick="chg(${id},-1)">-</button> ${cart[id]} <button onclick="chg(${id},1)">+</button></span></div>`;
+ }).join('')||'<p>ጋሪው ንዋይ ነው።</p>';
+ document.getElementById('total').textContent=t;
+ showPay();
+}
+function showPay(){document.getElementById('payInfo').textContent=PAY[document.getElementById('method').value]}
+function openCart(){drawCart();document.getElementById('panel').classList.add('open')}
+function closeCart(){document.getElementById('panel').classList.remove('open')}
+function placeOrder(){
+ const name=cname.value.trim(),phone=cphone.value.trim(),addr=caddr.value.trim();
+ if(!Object.keys(cart).length)return alert('ጋሪው ንዋይ ነው');
+ if(!name||!phone||!addr)return alert('እባክዎ መረጃውን ምሉ ያድርጉ');
+ const items=Object.keys(cart).map(id=>{const p=products.find(x=>x.id==id);return{name:p.name,qty:cart[id],price:p.price}});
+ const total=items.reduce((a,b)=>a+b.qty*b.price,0);
+ const orders=LS('fira_orders')||[];
+ orders.unshift({date:new Date().toLocaleString(),name,phone,addr,method:method.value,items,total});
+ localStorage.setItem('fira_orders',JSON.stringify(orders));
+ cart={};save();render();closeCart();
+ alert('እናመሰግናለን! ትዕዛዝዎ ተቀብሏል።');
+}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
